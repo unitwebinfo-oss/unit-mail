@@ -582,6 +582,14 @@ export default function App() {
     window.outlook.getProfileStatus?.().then((ps) => {
       if (ps?.hasPointer && !ps.available) setProfileMissing(ps.target);
     });
+    // Salvar/remover conta recarrega o app para zerar o estado — a aba
+    // gravada reabre Configurações onde o usuário estava (o modal de
+    // configurações não fecha junto com o de edição da conta).
+    const reopenTab = sessionStorage.getItem('unitmail:reopenSettings') as SettingsTab | null;
+    if (reopenTab) {
+      sessionStorage.removeItem('unitmail:reopenSettings');
+      openSettings(reopenTab);
+    }
     const unsubProfile = window.outlook.onProfileMissing?.((dir) => setProfileMissing(dir));
     // Bases restauradas em 2º plano pelo main — cada uma notifica ao
     // ficar pronta; um refresh por leva recarrega a árvore e ela aparece

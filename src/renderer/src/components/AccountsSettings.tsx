@@ -908,6 +908,9 @@ export function AccountsSettings({
       onAccountsChanged();
       // …e o app recarrega inteiro: árvores, pastas e estado visual partem
       // do zero com a conta já reconectada. Nada depois disso executa.
+      // A aba gravada faz o App reabrir Configurações após o reload —
+      // só o modal de edição da conta fecha, o de configurações fica aberto.
+      sessionStorage.setItem('unitmail:reopenSettings', tab);
       window.location.reload();
     } catch (e) {
       setTestMsg(`✗ ${t('Erro ao salvar: {msg}', { msg: (e as Error).message })}`);
@@ -927,6 +930,8 @@ export function AccountsSettings({
       void window.outlook.removeAccount(id, deleteStore).then(() => {
         reloadAccounts();
         onAccountsChanged();
+        // Mesmo caso do save: o App reabre Configurações depois do reload.
+        sessionStorage.setItem('unitmail:reopenSettings', tab);
         window.location.reload();
       });
     };
