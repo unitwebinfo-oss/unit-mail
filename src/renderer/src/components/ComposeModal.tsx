@@ -703,7 +703,7 @@ export function ComposeModal({ draft, accounts, onClose, onSent, windowed }: Com
                   <span className="attach-badge" style={{ color: attachIcon(fileName(p)).color }}>
                     <Icon name={attachIcon(fileName(p)).icon} size={16} />
                   </span>
-                  {fileName(p)}
+                  <span className="attach-name">{fileName(p)}</span>
                   <span
                     className="attach-x"
                     onClick={() => setAttachPaths((prev) => prev.filter((_, j) => j !== i))}

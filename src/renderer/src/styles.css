@@ -926,6 +926,55 @@ body {
   gap: 6px;
   background: var(--surface-alt);
 }
+/* Muitos anexos: cabeçalho fixo ("N anexos") + lista com scroll limitado —
+   o corpo do email continua visível em vez de ser empurrado para fora. */
+.rp-attachments-head {
+  padding: 8px 20px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--surface-alt);
+}
+.rp-attachments.clipped {
+  max-height: 150px;
+  overflow-y: auto;
+}
+.attach-many {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.attach-many:hover {
+  border-color: var(--blue);
+  background: var(--blue-hover);
+}
+.attach-many .size {
+  color: var(--text-dim);
+  font-size: 11px;
+}
+.attach-chev {
+  display: inline-flex;
+  align-items: center;
+  transition: transform 0.15s;
+}
+.attach-chev.open {
+  transform: rotate(180deg);
+}
+.attach-name {
+  max-width: 210px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .attach-chip {
   position: relative;
   display: inline-flex;
@@ -2246,6 +2295,8 @@ body.dark .tb-attach:hover {
   flex-wrap: wrap;
   gap: 6px;
   align-items: center;
+  max-height: 96px;
+  overflow-y: auto;
 }
 .attach-btn {
   display: inline-flex;

@@ -1111,6 +1111,9 @@ const EN: Record<string, string> = {
   'Imprimir…': 'Print…',
   'Opções do anexo': 'Attachment options',
   'Salvar todos': 'Save all',
+  '{n} anexos': '{n} attachments',
+  'Mostrar anexos': 'Show attachments',
+  'Ocultar anexos': 'Hide attachments',
   // Janela de mensagem (duplo clique)
   '(sem assunto)': '(no subject)',
   'Minimizar': 'Minimize',

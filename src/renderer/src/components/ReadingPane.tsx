@@ -152,6 +152,9 @@ function MailBody({ item, loadRemoteImages }: { item: ItemDetail; loadRemoteImag
   return <pre>{item.body ? linkifyText(item.body) : t('(sem conteúdo)')}</pre>;
 }
 
+/** Acima desta quantidade a faixa de anexos vira um resumo expansível. */
+const ATTACH_COLLAPSE_AT = 9;
+
 /** Ícone + cor do anexo por extensão (estilo dos ícones de arquivo do SO). */
 export function attachIcon(filename: string): { icon: string; color: string } {
   const ext = (filename.split('.').pop() || '').toLowerCase();
@@ -454,8 +457,11 @@ export function ReadingPane({
   categories,
 }: ReadingPaneProps) {
   const lang = useLang();
-  const [attachMenu, setAttachMenu] = React.useState<number | null>(null);
+  // Menu do anexo em position:fixed — dentro da lista rolável (.clipped) um
+  // menu absolute seria cortado pelo overflow. {x,y} = rect do botão ▾.
+  const [attachMenu, setAttachMenu] = React.useState<{ index: number; x: number; y: number } | null>(null);
   const [moreOpen, setMoreOpen] = React.useState(false);
+  const [attachExpanded, setAttachExpanded] = React.useState(false);
   const catById = useMemo(
     () => new Map((categories ?? []).map((c) => [c.id, c])),
     [categories],
@@ -464,6 +470,7 @@ export function ReadingPane({
   React.useEffect(() => {
     setAttachMenu(null);
     setMoreOpen(false);
+    setAttachExpanded(false);
   }, [item]);
 
   const isAppointment =
@@ -472,6 +479,12 @@ export function ReadingPane({
   const isContact = item?.messageClass === 'IPM.Contact';
   const isTask = item?.messageClass === 'IPM.Task';
   const showActions = !!onReply && !isContact && !isTask;
+  // Acima de N anexos a faixa vira um resumo expansível — sem isso ~100 chips
+  // empurram o corpo do email para fora da tela (boletins com logo por cliente).
+  const manyAttach = (item?.attachments.length ?? 0) > ATTACH_COLLAPSE_AT;
+  const attachSizeTotal = item
+    ? item.attachments.reduce((s, a) => s + (a.size || 0), 0)
+    : 0;
 
   const openAttach = (attachIndex: number) => {
     setAttachMenu(null);
@@ -649,54 +662,101 @@ export function ReadingPane({
       </div>
       {item.invite && <InviteBar item={item} onRespond={onRespondInvite} />}
       {item.attachments.length > 0 && (
-        <div className="rp-attachments">
-          {item.attachments.map((a) => {
-            const badge = attachIcon(a.filename);
-            return (
-              <span key={a.index} className="attach-chip">
-                <button
-                  className="attach-main"
-                  title={t('Abrir')}
-                  onClick={() => openAttach(a.index)}
-                >
-                  <span className="attach-badge" style={{ color: badge.color }}>
-                    <Icon name={badge.icon} size={18} />
-                  </span>
-                  {a.filename}
-                  {a.size > 0 && <span className="size">({fmtSize(a.size)})</span>}
-                </button>
-                <button
-                  className="attach-caret"
-                  title={t('Opções do anexo')}
-                  onClick={() => setAttachMenu(attachMenu === a.index ? null : a.index)}
-                >
+        <>
+          {manyAttach && (
+            <div className="rp-attachments-head">
+              <button
+                className="attach-many"
+                title={attachExpanded ? t('Ocultar anexos') : t('Mostrar anexos')}
+                onClick={() => setAttachExpanded((v) => !v)}
+              >
+                <Icon name="clip" size={14} />
+                {t('{n} anexos', { n: item.attachments.length })}
+                {attachSizeTotal > 0 && <span className="size">({fmtSize(attachSizeTotal)})</span>}
+                <span className={`attach-chev${attachExpanded ? ' open' : ''}`}>
                   <Icon name="chevronD" size={12} />
+                </span>
+              </button>
+              {onSaveAllAttachments && (
+                <button className="attach-saveall" onClick={onSaveAllAttachments}>
+                  <Icon name="download" size={14} />
+                  {t('Salvar todos')}
                 </button>
-                {attachMenu === a.index && (
-                  <>
-                    <div className="menu-backdrop" onClick={() => setAttachMenu(null)} />
-                    <span className="attach-menu">
-                      <button onClick={() => openAttach(a.index)}>
-                        <Icon name="open" size={14} />
-                        {t('Abrir')}
-                      </button>
-                      <button onClick={() => saveAttach(a.index)}>
-                        <Icon name="download" size={14} />
-                        {t('Salvar como…')}
-                      </button>
-                    </span>
-                  </>
-                )}
-              </span>
-            );
-          })}
-          {item.attachments.length > 1 && onSaveAllAttachments && (
-            <button className="attach-saveall" onClick={onSaveAllAttachments}>
-              <Icon name="download" size={14} />
-              {t('Salvar todos')}
-            </button>
+              )}
+            </div>
           )}
-        </div>
+          {(!manyAttach || attachExpanded) && (
+            <div
+              className={`rp-attachments${manyAttach ? ' clipped' : ''}`}
+              onScroll={() => attachMenu && setAttachMenu(null)}
+            >
+              {item.attachments.map((a) => {
+                const badge = attachIcon(a.filename);
+                return (
+                  <span key={a.index} className="attach-chip">
+                    <button
+                      className="attach-main"
+                      title={a.filename}
+                      onClick={() => openAttach(a.index)}
+                    >
+                      <span className="attach-badge" style={{ color: badge.color }}>
+                        <Icon name={badge.icon} size={18} />
+                      </span>
+                      <span className="attach-name">{a.filename}</span>
+                      {a.size > 0 && <span className="size">({fmtSize(a.size)})</span>}
+                    </button>
+                    <button
+                      className="attach-caret"
+                      title={t('Opções do anexo')}
+                      onClick={(e) => {
+                        if (attachMenu?.index === a.index) {
+                          setAttachMenu(null);
+                        } else {
+                          const r = e.currentTarget.getBoundingClientRect();
+                          setAttachMenu({
+                            index: a.index,
+                            // Sem sair pelas bordas — menu tem ~140px de largura,
+                            // ~80px de altura.
+                            x: Math.max(4, Math.min(r.left, window.innerWidth - 150)),
+                            y: Math.min(r.bottom + 4, window.innerHeight - 110),
+                          });
+                        }
+                      }}
+                    >
+                      <Icon name="chevronD" size={12} />
+                    </button>
+                  </span>
+                );
+              })}
+              {item.attachments.length > 1 && !manyAttach && onSaveAllAttachments && (
+                <button className="attach-saveall" onClick={onSaveAllAttachments}>
+                  <Icon name="download" size={14} />
+                  {t('Salvar todos')}
+                </button>
+              )}
+            </div>
+          )}
+        </>
+      )}
+      {/* Menu do anexo fora da lista — fixed para não ser cortado pelo
+          overflow da área rolável (.rp-attachments.clipped). */}
+      {attachMenu && (
+        <>
+          <div className="menu-backdrop" onClick={() => setAttachMenu(null)} />
+          <span
+            className="attach-menu"
+            style={{ position: 'fixed', left: attachMenu.x, top: attachMenu.y }}
+          >
+            <button onClick={() => openAttach(attachMenu.index)}>
+              <Icon name="open" size={14} />
+              {t('Abrir')}
+            </button>
+            <button onClick={() => saveAttach(attachMenu.index)}>
+              <Icon name="download" size={14} />
+              {t('Salvar como…')}
+            </button>
+          </span>
+        </>
       )}
       {/* mail-html: o iframe do email ocupa o corpo todo e é o único que
           rola — evita um segundo scrollbar externo no painel/janela. */}
