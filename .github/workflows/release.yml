@@ -38,6 +38,9 @@ jobs:
       - run: npx electron-builder --linux AppImage
       - run: npx electron-builder --linux deb
       - run: npx electron-builder --linux rpm
+      # fpm chama bsdtar para o .MTREE do pacman — sem libarchive-tools o
+      # step sempre falhava com exit 127 (comando não encontrado).
+      - run: sudo apt-get update && sudo apt-get install -y libarchive-tools
       - run: npx electron-builder --linux pacman
         continue-on-error: true
       - run: npx electron-builder --linux tar.gz
