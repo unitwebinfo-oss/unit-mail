@@ -2006,6 +2006,35 @@ body {
   outline: 2px solid var(--blue);
   outline-offset: 1px;
 }
+/* O reset global (* { margin:0; padding:0 }) zerava o recuo de listas e as
+   margens de parágrafos/títulos/citações — o editor precisa dos padrões do
+   HTML para que listas, texto colado e formatação fiquem como no email. */
+.compose-editor ul, .compose-editor ol, .rte-editor ul, .rte-editor ol {
+  margin: 1em 0;
+  padding-left: 40px;
+}
+.compose-editor ul, .rte-editor ul { list-style-type: disc; }
+.compose-editor ol, .rte-editor ol { list-style-type: decimal; }
+.compose-editor ul ul, .rte-editor ul ul { list-style-type: circle; }
+.compose-editor ul ul ul, .rte-editor ul ul ul { list-style-type: square; }
+.compose-editor li, .rte-editor li { display: list-item; }
+.compose-editor p, .rte-editor p,
+.compose-editor h1, .rte-editor h1, .compose-editor h2, .rte-editor h2,
+.compose-editor h3, .rte-editor h3, .compose-editor h4, .rte-editor h4 {
+  margin: 1em 0;
+}
+.compose-editor h1, .rte-editor h1 { font-size: 2em; font-weight: 700; }
+.compose-editor h2, .rte-editor h2 { font-size: 1.5em; font-weight: 700; }
+.compose-editor h3, .rte-editor h3 { font-size: 1.17em; font-weight: 700; }
+.compose-editor h4, .rte-editor h4 { font-size: 1em; font-weight: 700; }
+.compose-editor blockquote, .rte-editor blockquote {
+  margin: 1em 40px;
+  padding-left: 10px;
+  border-left: 3px solid var(--border);
+}
+.compose-editor table, .rte-editor table { border-collapse: collapse; }
+.compose-editor td, .compose-editor th,
+.rte-editor td, .rte-editor th { padding: 1px; }
 .img-panel {
   display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px;
   padding: 8px 12px; border: 1px solid var(--border); border-radius: 8px;
